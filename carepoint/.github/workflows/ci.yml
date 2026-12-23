@@ -1,0 +1,63 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { db: [sqlite, postgres] }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: carepoint, POSTGRES_PASSWORD: cp-test, POSTGRES_DB: carepoint_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U carepoint" --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt "psycopg[binary]"
+      - run: ruff check app tests scripts
+      - name: Tests
+        run: pytest -q
+        env:
+          TEST_DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgresql+psycopg://carepoint:cp-test@127.0.0.1:5432/carepoint_test' || 'sqlite://' }}
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: web-dist, path: frontend/dist }
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web-dist, path: frontend/dist }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r backend/requirements.txt playwright && playwright install --with-deps chromium
+      - name: Seed, start the app, drive it in a browser
+        working-directory: backend
+        env: { DATABASE_URL: "sqlite:////tmp/e2e.db", CAREPOINT_STATIC: "${{ github.workspace }}/frontend/dist" }
+        run: |
+          python -m scripts.seed
+          uvicorn app.main:create_app --factory --port 8000 &
+          sleep 4
+          python ../e2e/smoke.py http://127.0.0.1:8000
+  images:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/backend.Dockerfile -t carepoint-api:ci .
+      - run: docker build -f docker/frontend.Dockerfile -t carepoint-web:ci .
