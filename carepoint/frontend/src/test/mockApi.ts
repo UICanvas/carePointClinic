@@ -27,7 +27,7 @@ export function mockApi(routes: Record<string, Route>) {
 export const USERS = {
   patient: { id: 4, email: "anita@carepoint.test", role: "patient", full_name: "Anita Sen", active: true },
   clinician: { id: 2, email: "rao@carepoint.test", role: "clinician", full_name: "Dr Priya Rao", active: true },
-  admin: { id: 1, email: "admin@carepoint.test", role: "admin", full_name: "Alex Morgan", active: true },
+  admin: { id: 1, email: "admin@carepoint.test", role: "admin", full_name: "Saumyasree Banerjee", active: true },
 } as const;
 
 export const login = (who: keyof typeof USERS) => ({ "POST /auth/login": { access_token: `token-${who}`, token_type: "bearer", user: USERS[who] } });

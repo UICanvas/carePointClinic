@@ -22,7 +22,7 @@ def _next_weekday(d: date) -> date:
 def seed_demo(db: Session, now: datetime) -> dict[str, int]:
     h = hash_password(DEMO_PASSWORD)
     users = {k: User(email=f"{k}@carepoint.test", password_hash=h, role=role, full_name=name, active=True)
-             for k, role, name in [("admin", "admin", "Alex Morgan"), ("rao", "clinician", "Dr Priya Rao"),
+             for k, role, name in [("admin", "admin", "Saumyasree Banerjee"), ("rao", "clinician", "Dr Priya Rao"),
                                    ("chen", "clinician", "Dr Wei Chen"), ("anita", "patient", "Anita Sen"),
                                    ("ravi", "patient", "Ravi Iyer"), ("mei", "patient", "Mei Lin")]}
     db.add_all(users.values())

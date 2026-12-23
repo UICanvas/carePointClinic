@@ -25,7 +25,7 @@ def test_patients_can_see_who_accessed_their_record_including_denied_attempts(ct
 def test_only_administrators_read_the_audit_log_and_the_reading_is_itself_audited(ctx):
     assert ctx.get("rao", "/audit").status_code == 403 and ctx.get("anita", "/users").status_code == 403
     ctx.audit()
-    assert any(e["action"] == "READ_AUDIT" and e["actor_name"] == "Alex Morgan" for e in ctx.audit())
+    assert any(e["action"] == "READ_AUDIT" and e["actor_name"] == "Saumyasree Banerjee" for e in ctx.audit())
     assert len(ctx.get("admin", "/audit", params={"limit": 2}).json()) == 2
     assert ctx.get("admin", "/audit", params={"limit": 0}).status_code == 422
 
